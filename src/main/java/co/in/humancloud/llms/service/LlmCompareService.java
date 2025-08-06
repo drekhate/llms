@@ -29,18 +29,17 @@ public class LlmCompareService {
     public void compareLlms(String prompt) throws IOException {
         String openaiResponse = callOpenAi(prompt);
         String claudeResponse = callClaude(prompt);
-        String hfResponse = callHuggingFace(prompt);
+        String hfComparison = compareOpenAiClaudeWithHuggingFace(prompt);
 
         System.out.println("OpenAI GPT-3.5 Response:\n" + openaiResponse);
         System.out.println("\nClaude Response:\n" + claudeResponse);
-        System.out.println("\nHuggingFace Response:\n" + hfResponse);
+        System.out.println("\nHuggingFace Comparison:\n" + hfComparison);
 
         String discussion = "# LLM Comparison\n\n" +
                 "## Prompt\n" + prompt + "\n\n" +
                 "## OpenAI GPT-3.5 Response\n" + openaiResponse + "\n\n" +
                 "## Claude Response\n" + claudeResponse + "\n\n" +
-                "## HuggingFace Response\n" + hfResponse + "\n\n" +
-                "## Discussion\n" + compareDiscussion(openaiResponse, claudeResponse, hfResponse);
+                "## HuggingFace Comparison\n" + hfComparison + "\n";
 
         try (FileWriter writer = new FileWriter("llm_comparison_report.md")) {
             writer.write(discussion);
@@ -88,21 +87,13 @@ public class LlmCompareService {
         }
     }
 
-    private String compareDiscussion(String openai, String claude, String hf) {
-        // Simple auto-discussion placeholder
-        StringBuilder sb = new StringBuilder();
-        sb.append("OpenAI length: ").append(openai.length()).append(", Claude length: ").append(claude.length()).append(", HuggingFace length: ").append(hf.length()).append(". ");
-        if (openai.length() > claude.length() && openai.length() > hf.length()) {
-            sb.append("OpenAI's response is the most detailed. ");
-        } else if (claude.length() > openai.length() && claude.length() > hf.length()) {
-            sb.append("Claude's response is the most detailed. ");
-        } else if (hf.length() > openai.length() && hf.length() > claude.length()) {
-            sb.append("HuggingFace's response is the most detailed. ");
-        } else {
-            sb.append("Responses are similar in length. ");
-        }
-        sb.append("Review for differences in reasoning, formatting, and clarity.");
-        return sb.toString();
+    public String compareOpenAiClaudeWithHuggingFace(String prompt) throws IOException {
+        String openaiResponse = callOpenAi(prompt);
+        String claudeResponse = callClaude(prompt);
+        // Pass both responses as a combined prompt to HuggingFace
+        String combinedPrompt = "Compare the following two LLM outputs and explain their differences in reasoning, tone, and formatting.\n\nOutput 1:\n" + openaiResponse + "\n\nOutput 2:\n" + claudeResponse + "\n\nComparison:";
+        String hfComparison = callHuggingFace(combinedPrompt);
+        return hfComparison;
     }
 
     private String callHuggingFace(String prompt) {
